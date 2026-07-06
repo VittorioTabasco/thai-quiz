@@ -1,4 +1,4 @@
-const CACHE = "thai-quiz-v1";
+const CACHE = "thai-quiz-v2";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
