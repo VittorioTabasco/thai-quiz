@@ -1,0 +1,13 @@
+{
+  "name": "タイ文字クイズ",
+  "short_name": "タイ文字",
+  "description": "タイ文字（子音44字）暗記用クイズ",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#f4f2ec",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

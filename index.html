@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="タイ文字">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1b18" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>タイ文字クイズ</title>
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --card: #ffffff;
+    --ink: #23211c;
+    --sub: #7a7466;
+    --accent: #1d7a54;
+    --accent-soft: #e2f1ea;
+    --correct: #2e8b57;
+    --correct-soft: #e2f2e8;
+    --wrong: #c0392b;
+    --wrong-soft: #f9e5e2;
+    --line: #e2ddd2;
+    --gold: #b98a2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b18;
+      --card: #2a2823;
+      --ink: #ece8de;
+      --sub: #a29a89;
+      --accent: #58bd8f;
+      --accent-soft: #22392f;
+      --correct: #5cb884;
+      --correct-soft: #24382d;
+      --wrong: #e07060;
+      --wrong-soft: #462723;
+      --line: #3d3a32;
+      --gold: #d4a94f;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    display: flex;
+    flex-direction: column;
+  }
+  .thai { font-family: "Thonburi", "Sukhumvit Set", "Ayuthaya", sans-serif; }
+
+  header {
+    padding: 14px 18px 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 17px; font-weight: 700; letter-spacing: .04em; }
+  header .heb-deco { font-size: 15px; color: var(--gold); }
+
+  main { flex: 1; overflow-y: auto; padding: 4px 16px 16px; -webkit-overflow-scrolling: touch; }
+
+  nav {
+    display: flex;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav button {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 11px 0 9px;
+    font-size: 12px;
+    color: var(--sub);
+    font-family: inherit;
+  }
+  nav button .ico { display: block; font-size: 19px; margin-bottom: 2px; }
+  nav button.active { color: var(--accent); font-weight: 700; }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  h2 { font-size: 14px; color: var(--sub); font-weight: 600; margin-bottom: 10px; letter-spacing: .05em; }
+
+  .mode-btn {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    font-family: inherit;
+    color: var(--ink);
+    text-align: left;
+  }
+  .mode-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .mode-btn .big { font-size: 26px; width: 40px; text-align: center; }
+  .mode-btn .t { font-size: 15px; font-weight: 700; }
+  .mode-btn .d { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 2px;
+  }
+  .toggle-row .lbl { font-size: 15px; }
+  .toggle-row .lbl small { display: block; color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .switch { position: relative; width: 50px; height: 30px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .knob {
+    position: absolute; inset: 0; border-radius: 30px;
+    background: var(--line); transition: .2s;
+  }
+  .switch .knob::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  .switch input:checked + .knob { background: var(--correct); }
+  .switch input:checked + .knob::after { transform: translateX(20px); }
+
+  .primary-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    margin-top: 4px;
+  }
+  .primary-btn:active { opacity: .8; }
+  .ghost-btn {
+    width: 100%;
+    background: none;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    border-radius: 14px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    margin-top: 10px;
+  }
+
+  .quiz-top { display: flex; align-items: center; gap: 10px; margin: 6px 2px 14px; }
+  .quiz-top .prog { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .quiz-top .prog i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+  .quiz-top .cnt { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .quiz-top .quit { background: none; border: none; color: var(--sub); font-size: 13px; font-family: inherit; padding: 4px; }
+
+  .prompt-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 20px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .prompt-card .ask { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .prompt-card .glyph { font-size: 90px; line-height: 1.25; }
+  .prompt-card .word { font-size: 26px; font-weight: 700; line-height: 1.4; padding: 18px 0; }
+  .prompt-card .word small { display: block; font-size: 14px; color: var(--sub); font-weight: 400; margin-top: 4px; }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choices.single-col { grid-template-columns: 1fr; }
+  .choice {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 8px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--ink);
+    min-height: 58px;
+  }
+  .choice.letter-choice { font-size: 38px; padding: 10px 8px; font-weight: 400; }
+  .choice.correct { border-color: var(--correct); background: var(--correct-soft); color: var(--correct); }
+  .choice.wrong { border-color: var(--wrong); background: var(--wrong-soft); color: var(--wrong); }
+  .choice.dim { opacity: .45; }
+  .choice:disabled { pointer-events: none; }
+
+  .feedback {
+    margin-top: 14px;
+    border-radius: 14px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .feedback.ok { background: var(--correct-soft); }
+  .feedback.ng { background: var(--wrong-soft); }
+  .feedback .fl { font-size: 38px; }
+  .feedback .fi { flex: 1; }
+  .feedback .verdict { font-size: 14px; font-weight: 700; }
+  .feedback.ok .verdict { color: var(--correct); }
+  .feedback.ng .verdict { color: var(--wrong); }
+  .feedback .detail { font-size: 13px; color: var(--sub); margin-top: 3px; line-height: 1.5; }
+  .hl { color: var(--accent); font-weight: 700; }
+  .exword { font-size: 1.3em; }
+
+  .result-hero { text-align: center; padding: 26px 16px 20px; }
+  .result-hero .score { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .result-hero .score small { font-size: 20px; color: var(--sub); font-weight: 600; }
+  .result-hero .msg { font-size: 14px; color: var(--sub); margin-top: 6px; }
+  .miss-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .miss-item:last-child { border-bottom: none; }
+  .miss-item .ml { font-size: 32px; width: 44px; text-align: center; }
+  .miss-item .mn { font-size: 15px; font-weight: 700; }
+  .miss-item .ms { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+  .ref-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .ref-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 8px 10px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .ref-card .rl { font-size: 42px; line-height: 1.25; }
+  .ref-card .rn { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .ref-card .rs { font-size: 11px; color: var(--sub); margin-top: 2px; line-height: 1.5; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .stat-cell {
+    border-radius: 12px;
+    padding: 8px 2px 6px;
+    text-align: center;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+  }
+  .stat-cell .sl { font-size: 24px; line-height: 1.25; }
+  .stat-cell .sp { font-size: 10px; color: var(--sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat-cell.lv-none { opacity: .55; }
+  .stat-cell.lv-low { border-color: var(--wrong); background: var(--wrong-soft); }
+  .stat-cell.lv-mid { border-color: var(--gold); }
+  .stat-cell.lv-high { border-color: var(--correct); background: var(--correct-soft); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--sub); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .danger-btn {
+    width: 100%; background: none; border: none;
+    color: var(--wrong); font-size: 14px; font-family: inherit;
+    padding: 12px; margin-top: 6px;
+  }
+  .note { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>タイ文字クイズ</h1>
+  <span class="heb-deco thai">ก ข ค</span>
+</header>
+
+<main id="main">
+
+  <!-- ========== セットアップ画面 ========== -->
+  <section id="view-setup">
+    <h2>モードを選んで開始（全10問）</h2>
+    <button class="mode-btn selected" data-mode="l2n">
+      <span class="big thai">ก</span>
+      <span><span class="t">文字 → 名前</span><br><span class="d">文字を見て名前を答える</span></span>
+    </button>
+    <button class="mode-btn" data-mode="n2l">
+      <span class="big">ゴ</span>
+      <span><span class="t">名前 → 文字</span><br><span class="d">名前を見て文字を選ぶ</span></span>
+    </button>
+    <button class="mode-btn" data-mode="l2s">
+      <span class="big">🔊</span>
+      <span><span class="t">文字 → 発音</span><br><span class="d">文字を見て音と子音類を答える</span></span>
+    </button>
+
+    <div class="card" style="margin-top:14px">
+      <div class="toggle-row">
+        <span class="lbl">廃字を含める<small>ฃ・ฅ の2文字（現代では不使用）</small></span>
+        <label class="switch">
+          <input type="checkbox" id="opt-finals">
+          <span class="knob"></span>
+        </label>
+      </div>
+    </div>
+
+    <button class="primary-btn" id="btn-start">クイズを始める</button>
+    <p class="note">間違えた文字・正答率の低い文字が出やすくなります。選択肢には字形の似た文字（ด と ต、ผ と ฝ など）が優先的に混ざります。カタカナは無気音をガ行等・有気音をカ行等で書き分けています。</p>
+  </section>
+
+  <!-- ========== クイズ画面 ========== -->
+  <section id="view-quiz" class="hidden">
+    <div class="quiz-top">
+      <span class="cnt" id="q-count">1 / 10</span>
+      <div class="prog"><i id="q-prog" style="width:0%"></i></div>
+      <button class="quit" id="btn-quit">やめる</button>
+    </div>
+    <div class="prompt-card" id="q-prompt"></div>
+    <div class="choices" id="q-choices"></div>
+    <div id="q-feedback"></div>
+    <button class="primary-btn hidden" id="btn-next" style="margin-top:14px">次へ</button>
+  </section>
+
+  <!-- ========== 結果画面 ========== -->
+  <section id="view-result" class="hidden">
+    <div class="card result-hero">
+      <div class="score" id="r-score"></div>
+      <div class="msg" id="r-msg"></div>
+    </div>
+    <div class="card hidden" id="r-miss-card">
+      <h2>まちがえた文字</h2>
+      <div id="r-miss-list"></div>
+    </div>
+    <button class="primary-btn" id="btn-retry">もう一度（同じモード）</button>
+    <button class="ghost-btn" id="btn-back-setup">モード選択に戻る</button>
+  </section>
+
+  <!-- ========== 一覧画面 ========== -->
+  <section id="view-ref" class="hidden">
+    <h2>子音字（現用42文字）</h2>
+    <div class="ref-grid" id="ref-main"></div>
+    <h2 style="margin-top:18px">廃字（2文字）</h2>
+    <div class="ref-grid" id="ref-finals"></div>
+    <p class="note">ฃ と ฅ は現代タイ語では使われません（辞書の見出し順には残っています）。「中・高・低」は子音類で、声調の決定に関わります。</p>
+  </section>
+
+  <!-- ========== 成績画面 ========== -->
+  <section id="view-stats" class="hidden">
+    <h2>文字ごとの正答率</h2>
+    <div class="card">
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="legend">
+        <span><i style="background:var(--line)"></i>未出題</span>
+        <span><i style="background:var(--wrong)"></i>〜59%</span>
+        <span><i style="background:var(--gold)"></i>60〜84%</span>
+        <span><i style="background:var(--correct)"></i>85%〜</span>
+      </div>
+    </div>
+    <div class="card" id="stat-summary"></div>
+    <button class="danger-btn" id="btn-reset">成績をリセット</button>
+    <p class="note" id="storage-note"></p>
+  </section>
+
+</main>
+
+<nav>
+  <button data-view="quiz-flow" class="active"><span class="ico">✏️</span>クイズ</button>
+  <button data-view="ref"><span class="ico">📖</span>一覧</button>
+  <button data-view="stats"><span class="ico">📊</span>成績</button>
+</nav>
+
+<script>
+"use strict";
+
+/* ================= データ =================
+   name: 名前（意味つき） / tr: RTGS式ローマ字 / sound: 頭子音の音＋子音類
+   word: 名前の由来語 / wr: 読み / wm: 意味 / final: 廃字フラグ */
+const LETTERS = [
+  { ch:"ก", name:"ゴー・ガイ（鶏）",         tr:"go kai",       sound:"k（無気）／中子音", word:"ไก่",     wr:"ガイ",       wm:"鶏",          final:false },
+  { ch:"ข", name:"コー・カイ（卵）",         tr:"kho khai",     sound:"kh（有気）／高子音", word:"ไข่",     wr:"カイ",       wm:"卵",          final:false },
+  { ch:"ฃ", name:"コー・クアット（瓶）",     tr:"kho khuat",    sound:"kh（有気）／高子音", word:"ฃวด",    wr:"クアット",    wm:"瓶（古綴り）", final:true },
+  { ch:"ค", name:"コー・クワーイ（水牛）",   tr:"kho khwai",    sound:"kh（有気）／低子音", word:"ควาย",   wr:"クワーイ",    wm:"水牛",        final:false },
+  { ch:"ฅ", name:"コー・コン（人）",         tr:"kho khon",     sound:"kh（有気）／低子音", word:"ฅน",     wr:"コン",       wm:"人（古綴り）", final:true },
+  { ch:"ฆ", name:"コー・ラカン（鐘）",       tr:"kho rakhang",  sound:"kh（有気）／低子音", word:"ระฆัง",   wr:"ラカン",      wm:"鐘",          final:false },
+  { ch:"ง", name:"ンゴー・グー（蛇）",       tr:"ngo ngu",      sound:"ng／低子音",        word:"งู",      wr:"グー",       wm:"蛇",          final:false },
+  { ch:"จ", name:"ジョー・ジャーン（皿）",   tr:"cho chan",     sound:"c（無気）／中子音",  word:"จาน",    wr:"ジャーン",    wm:"皿",          final:false },
+  { ch:"ฉ", name:"チョー・チン（小鉦）",     tr:"cho ching",    sound:"ch（有気）／高子音", word:"ฉิ่ง",     wr:"チン",       wm:"小さなシンバル", final:false },
+  { ch:"ช", name:"チョー・チャーン（象）",   tr:"cho chang",    sound:"ch（有気）／低子音", word:"ช้าง",    wr:"チャーン",    wm:"象",          final:false },
+  { ch:"ซ", name:"ソー・ソー（鎖）",         tr:"so so",        sound:"s／低子音",         word:"โซ่",     wr:"ソー",       wm:"鎖",          final:false },
+  { ch:"ฌ", name:"チョー・チュー（樹木）",   tr:"cho choe",     sound:"ch（有気）／低子音", word:"เฌอ",    wr:"チュー",      wm:"樹木",        final:false },
+  { ch:"ญ", name:"ヨー・イン（女性）",       tr:"yo ying",      sound:"y／低子音",         word:"หญิง",    wr:"イン",       wm:"女性",        final:false },
+  { ch:"ฎ", name:"ドー・チャダー（冠）",     tr:"do chada",     sound:"d／中子音",         word:"ชฎา",    wr:"チャダー",    wm:"舞踊の冠",     final:false },
+  { ch:"ฏ", name:"トー・パタック（突き棒）", tr:"to patak",     sound:"t（無気）／中子音",  word:"ปฏัก",    wr:"パタック",    wm:"突き棒",       final:false },
+  { ch:"ฐ", name:"トー・ターン（台座）",     tr:"tho than",     sound:"th（有気）／高子音", word:"ฐาน",    wr:"ターン",      wm:"台座",        final:false },
+  { ch:"ฑ", name:"トー・モントー（妃）",     tr:"tho montho",   sound:"th（有気）／低子音", word:"มณโฑ",   wr:"モントー",    wm:"モントー妃",   final:false },
+  { ch:"ฒ", name:"トー・プータオ（老人）",   tr:"tho phu thao", sound:"th（有気）／低子音", word:"ผู้เฒ่า",   wr:"プータオ",    wm:"老人",        final:false },
+  { ch:"ณ", name:"ノー・ネーン（小僧）",     tr:"no nen",       sound:"n／低子音",         word:"เณร",    wr:"ネーン",      wm:"見習い僧",     final:false },
+  { ch:"ด", name:"ドー・デック（子ども）",   tr:"do dek",       sound:"d／中子音",         word:"เด็ก",    wr:"デック",      wm:"子ども",       final:false },
+  { ch:"ต", name:"トー・タオ（亀）",         tr:"to tao",       sound:"t（無気）／中子音",  word:"เต่า",    wr:"タオ",       wm:"亀",          final:false },
+  { ch:"ถ", name:"トー・トゥン（袋）",       tr:"tho thung",    sound:"th（有気）／高子音", word:"ถุง",     wr:"トゥン",      wm:"袋",          final:false },
+  { ch:"ท", name:"トー・タハーン（兵士）",   tr:"tho thahan",   sound:"th（有気）／低子音", word:"ทหาร",   wr:"タハーン",    wm:"兵士",        final:false },
+  { ch:"ธ", name:"トー・トン（旗）",         tr:"tho thong",    sound:"th（有気）／低子音", word:"ธง",     wr:"トン",       wm:"旗",          final:false },
+  { ch:"น", name:"ノー・ヌー（ネズミ）",     tr:"no nu",        sound:"n／低子音",         word:"หนู",     wr:"ヌー",       wm:"ネズミ",       final:false },
+  { ch:"บ", name:"ボー・バイマーイ（木の葉）", tr:"bo baimai",   sound:"b／中子音",         word:"ใบไม้",   wr:"バイマーイ",  wm:"木の葉",       final:false },
+  { ch:"ป", name:"ポー・プラー（魚）",       tr:"po pla",       sound:"p（無気）／中子音",  word:"ปลา",    wr:"プラー",      wm:"魚",          final:false },
+  { ch:"ผ", name:"ポー・プン（蜂）",         tr:"pho phueng",   sound:"ph（有気）／高子音", word:"ผึ้ง",     wr:"プン",       wm:"蜂",          final:false },
+  { ch:"ฝ", name:"フォー・ファー（蓋）",     tr:"fo fa",        sound:"f／高子音",         word:"ฝา",     wr:"ファー",      wm:"蓋",          final:false },
+  { ch:"พ", name:"ポー・パーン（高坏）",     tr:"pho phan",     sound:"ph（有気）／低子音", word:"พาน",    wr:"パーン",      wm:"高坏（供物台）", final:false },
+  { ch:"ฟ", name:"フォー・ファン（歯）",     tr:"fo fan",       sound:"f／低子音",         word:"ฟัน",     wr:"ファン",      wm:"歯",          final:false },
+  { ch:"ภ", name:"ポー・サムパオ（帆船）",   tr:"pho samphao",  sound:"ph（有気）／低子音", word:"สำเภา",  wr:"サムパオ",    wm:"帆船",        final:false },
+  { ch:"ม", name:"モー・マー（馬）",         tr:"mo ma",        sound:"m／低子音",         word:"ม้า",     wr:"マー",       wm:"馬",          final:false },
+  { ch:"ย", name:"ヨー・ヤック（鬼）",       tr:"yo yak",       sound:"y／低子音",         word:"ยักษ์",    wr:"ヤック",      wm:"鬼（ヤック）",  final:false },
+  { ch:"ร", name:"ロー・ルア（舟）",         tr:"ro ruea",      sound:"r／低子音",         word:"เรือ",    wr:"ルア",       wm:"舟",          final:false },
+  { ch:"ล", name:"ロー・リン（猿）",         tr:"lo ling",      sound:"l／低子音",         word:"ลิง",     wr:"リン",       wm:"猿",          final:false },
+  { ch:"ว", name:"ウォー・ウェーン（指輪）", tr:"wo waen",      sound:"w／低子音",         word:"แหวน",   wr:"ウェーン",    wm:"指輪",        final:false },
+  { ch:"ศ", name:"ソー・サーラー（東屋）",   tr:"so sala",      sound:"s／高子音",         word:"ศาลา",   wr:"サーラー",    wm:"東屋",        final:false },
+  { ch:"ษ", name:"ソー・ルーシー（仙人）",   tr:"so ruesi",     sound:"s／高子音",         word:"ฤๅษี",    wr:"ルーシー",    wm:"仙人",        final:false },
+  { ch:"ส", name:"ソー・スア（虎）",         tr:"so suea",      sound:"s／高子音",         word:"เสือ",    wr:"スア",       wm:"虎",          final:false },
+  { ch:"ห", name:"ホー・ヒープ（箱）",       tr:"ho hip",       sound:"h／高子音",         word:"หีบ",     wr:"ヒープ",      wm:"箱",          final:false },
+  { ch:"ฬ", name:"ロー・ジュラー（凧）",     tr:"lo chula",     sound:"l／低子音",         word:"จุฬา",    wr:"ジュラー",    wm:"凧",          final:false },
+  { ch:"อ", name:"オー・アーン（水盆）",     tr:"o ang",        sound:"（無音・母音の器）／中子音", word:"อ่าง", wr:"アーン",   wm:"水盆",        final:false },
+  { ch:"ฮ", name:"ホー・ノックフーク（フクロウ）", tr:"ho nok huk", sound:"h／低子音",     word:"นกฮูก",  wr:"ノックフーク", wm:"フクロウ",     final:false },
+];
+
+/* 字形が似ていて混同しやすい文字（誤答の選択肢に優先して使う） */
+const SIMILAR = {
+  "ก": ["ถ","ภ","ฎ"],
+  "ข": ["ฃ","ช","ซ"],
+  "ฃ": ["ข","ซ","ช"],
+  "ค": ["ฅ","ต","ด"],
+  "ฅ": ["ค","ด","ต"],
+  "ฆ": ["ฌ","ฒ","ญ"],
+  "ง": ["ว","จ","อ"],
+  "จ": ["ฉ","ง","ว"],
+  "ฉ": ["ฌ","จ","ญ"],
+  "ช": ["ซ","ข","ฃ"],
+  "ซ": ["ช","ฃ","ข"],
+  "ฌ": ["ญ","ฆ","ฉ"],
+  "ญ": ["ฌ","ฆ","ฉ"],
+  "ฎ": ["ฏ","ด","ต"],
+  "ฏ": ["ฎ","ต","ด"],
+  "ฐ": ["ธ","ฎ","ฏ"],
+  "ฑ": ["ท","ฒ","ธ"],
+  "ฒ": ["ฑ","ท","ต"],
+  "ณ": ["ญ","ฌ","ฉ"],
+  "ด": ["ต","ค","ฅ"],
+  "ต": ["ด","ฎ","ฏ"],
+  "ถ": ["ก","ภ","ท"],
+  "ท": ["ฑ","ธ","ถ"],
+  "ธ": ["ร","ฐ","ท"],
+  "น": ["ม","บ","ป"],
+  "บ": ["ป","ม","น"],
+  "ป": ["บ","ฝ","ฟ"],
+  "ผ": ["ฝ","พ","ฟ"],
+  "ฝ": ["ผ","ฟ","พ"],
+  "พ": ["ฟ","ผ","ฬ"],
+  "ฟ": ["พ","ฝ","ฬ"],
+  "ภ": ["ถ","ก","ท"],
+  "ม": ["น","บ","ป"],
+  "ย": ["ช","ข","ง"],
+  "ร": ["ธ","ง","ว"],
+  "ล": ["ส","ศ","จ"],
+  "ว": ["ง","อ","จ"],
+  "ศ": ["ค","ส","ล"],
+  "ษ": ["บ","ป","ย"],
+  "ส": ["ล","ศ","จ"],
+  "ห": ["ท","ฑ","ธ"],
+  "ฬ": ["พ","ฟ","ผ"],
+  "อ": ["ฮ","ว","ง"],
+  "ฮ": ["อ","ว","ธ"],
+};
+
+const ROUND_LEN = 10;
+
+/* ================= 保存（localStorage が使えない環境でも動く） ================= */
+const STORE_KEY = "thaiQuizStats.v1";
+let memoryStats = {};
+let storageOK = false;
+try {
+  localStorage.setItem("__t", "1");
+  localStorage.removeItem("__t");
+  storageOK = true;
+} catch (e) { storageOK = false; }
+
+function loadStats() {
+  if (storageOK) {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  return memoryStats;
+}
+function saveStats(stats) {
+  if (storageOK) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) {}
+  } else {
+    memoryStats = stats;
+  }
+}
+
+/* ================= ユーティリティ ================= */
+const $ = (id) => document.getElementById(id);
+const byCh = {};
+LETTERS.forEach(l => byCh[l.ch] = l);
+
+function dispName(l) { return l.final ? l.name + "〈廃字〉" : l.name; }
+/* 例語の中の出題文字をハイライトして表示 */
+function wordHTML(l) {
+  return '<span class="thai exword">' +
+    l.word.split("").map(c => c === l.ch ? '<span class="hl">' + c + '</span>' : c).join("") +
+    '</span>';
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ================= 状態 ================= */
+let mode = "l2n";
+let includeFinals = false;
+let round = [];
+let qIndex = 0;
+let score = 0;
+let misses = [];
+let answered = false;
+
+/* ================= 画面切り替え ================= */
+const views = ["setup", "quiz", "result", "ref", "stats"];
+function show(view) {
+  views.forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
+  $("main").scrollTop = 0;
+}
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    if (v === "quiz-flow") show("setup");
+    else if (v === "ref") show("ref");
+    else { renderStats(); show("stats"); }
+  });
+});
+
+/* ================= セットアップ ================= */
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    mode = btn.dataset.mode;
+  });
+});
+$("btn-start").addEventListener("click", startRound);
+$("btn-retry").addEventListener("click", startRound);
+$("btn-back-setup").addEventListener("click", () => show("setup"));
+$("btn-quit").addEventListener("click", () => show("setup"));
+
+/* ================= 出題ロジック ================= */
+function pool() {
+  return includeFinals ? LETTERS : LETTERS.filter(l => !l.final);
+}
+
+/* 正答率が低い・未出題の文字ほど重みを大きく */
+function weightedPick(candidates, stats, exclude) {
+  const list = candidates.filter(l => l.ch !== exclude);
+  const weights = list.map(l => {
+    const s = stats[l.ch];
+    if (!s || s.s === 0) return 3;
+    return 1 + 4 * (1 - s.c / s.s);
+  });
+  let total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < list.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return list[i];
+  }
+  return list[list.length - 1];
+}
+
+function startRound() {
+  includeFinals = $("opt-finals").checked;
+  const stats = loadStats();
+  round = [];
+  let prev = null;
+  for (let i = 0; i < ROUND_LEN; i++) {
+    const l = weightedPick(pool(), stats, prev);
+    round.push(l);
+    prev = l.ch;
+  }
+  qIndex = 0;
+  score = 0;
+  misses = [];
+  show("quiz");
+  renderQuestion();
+}
+
+/* 誤答選択肢：似た字形を優先し、足りなければランダムで補充 */
+function buildChoices(target) {
+  const p = pool();
+  const chosen = [target];
+  const isDup = (l) => chosen.some(c => {
+    if (c.ch === l.ch) return true;
+    if (mode === "l2n" && dispName(c) === dispName(l)) return true;
+    if (mode === "l2s" && c.sound === l.sound) return true;
+    return false;
+  });
+  const sims = shuffle((SIMILAR[target.ch] || []).slice())
+    .map(ch => byCh[ch])
+    .filter(l => l && p.includes(l));
+  for (const l of sims) {
+    if (chosen.length >= 4) break;
+    if (!isDup(l)) chosen.push(l);
+  }
+  const rest = shuffle(p.slice());
+  for (const l of rest) {
+    if (chosen.length >= 4) break;
+    if (!isDup(l)) chosen.push(l);
+  }
+  return shuffle(chosen);
+}
+
+function renderQuestion() {
+  answered = false;
+  const target = round[qIndex];
+  $("q-count").textContent = (qIndex + 1) + " / " + ROUND_LEN;
+  $("q-prog").style.width = (qIndex / ROUND_LEN * 100) + "%";
+  $("q-feedback").innerHTML = "";
+  $("btn-next").classList.add("hidden");
+
+  const promptEl = $("q-prompt");
+  if (mode === "n2l") {
+    promptEl.innerHTML =
+      '<div class="ask">この名前の文字はどれ？</div>' +
+      '<div class="word">' + dispName(target) +
+      '<small>' + target.tr + '</small></div>';
+  } else {
+    promptEl.innerHTML =
+      '<div class="ask">' + (mode === "l2n" ? "この文字の名前は？" : "この文字の音は？") + '</div>' +
+      '<div class="glyph thai">' + target.ch + '</div>';
+  }
+
+  const choices = buildChoices(target);
+  const box = $("q-choices");
+  box.className = "choices" + (mode !== "n2l" ? " single-col" : "");
+  box.innerHTML = "";
+  choices.forEach(l => {
+    const b = document.createElement("button");
+    b.className = "choice" + (mode === "n2l" ? " letter-choice thai" : "");
+    if (mode === "n2l") b.textContent = l.ch;
+    else if (mode === "l2n") b.textContent = dispName(l);
+    else b.textContent = l.sound;
+    b.addEventListener("click", () => answer(l, target, b));
+    box.appendChild(b);
+  });
+}
+
+function answer(picked, target, btn) {
+  if (answered) return;
+  answered = true;
+  const ok = picked.ch === target.ch;
+
+  const stats = loadStats();
+  const s = stats[target.ch] || { s: 0, c: 0 };
+  s.s++; if (ok) s.c++;
+  stats[target.ch] = s;
+  saveStats(stats);
+
+  if (ok) score++;
+  else misses.push(target);
+
+  document.querySelectorAll("#q-choices .choice").forEach(b => {
+    b.disabled = true;
+    const isTarget =
+      (mode === "n2l" && b.textContent === target.ch) ||
+      (mode === "l2n" && b.textContent === dispName(target)) ||
+      (mode === "l2s" && b.textContent === target.sound);
+    if (isTarget) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const example = mode === "l2s"
+    ? '<div class="detail">由来語：' + wordHTML(target) + '　' + target.wr + '「' + target.wm + '」</div>'
+    : "";
+  $("q-feedback").innerHTML =
+    '<div class="feedback ' + (ok ? "ok" : "ng") + '">' +
+      '<span class="fl thai">' + target.ch + '</span>' +
+      '<span class="fi">' +
+        '<span class="verdict">' + (ok ? "正解！" : "不正解") + '</span>' +
+        '<div class="detail">' + dispName(target) + '（' + target.tr + '）／ 音：' + target.sound + '</div>' +
+        example +
+      '</span>' +
+    '</div>';
+
+  $("q-prog").style.width = ((qIndex + 1) / ROUND_LEN * 100) + "%";
+  const nextBtn = $("btn-next");
+  nextBtn.textContent = qIndex + 1 >= ROUND_LEN ? "結果を見る" : "次へ";
+  nextBtn.classList.remove("hidden");
+}
+
+$("btn-next").addEventListener("click", () => {
+  qIndex++;
+  if (qIndex >= ROUND_LEN) renderResult();
+  else renderQuestion();
+});
+
+/* ================= 結果 ================= */
+function renderResult() {
+  $("r-score").innerHTML = score + '<small> / ' + ROUND_LEN + '</small>';
+  const rate = score / ROUND_LEN;
+  $("r-msg").textContent =
+    rate === 1 ? "全問正解！ เก่งมาก（お見事）！" :
+    rate >= .8 ? "あと少しで満点！" :
+    rate >= .5 ? "いい調子。間違えた文字を確認しよう" :
+                 "焦らずくり返せば必ず覚えられます";
+
+  const missCard = $("r-miss-card");
+  if (misses.length) {
+    missCard.classList.remove("hidden");
+    const seen = new Set();
+    $("r-miss-list").innerHTML = misses.filter(l => {
+      if (seen.has(l.ch)) return false;
+      seen.add(l.ch);
+      return true;
+    }).map(l =>
+      '<div class="miss-item">' +
+        '<span class="ml thai">' + l.ch + '</span>' +
+        '<span><span class="mn">' + dispName(l) + '</span>' +
+        '<div class="ms">' + l.tr + '／音：' + l.sound + '</div></span>' +
+      '</div>'
+    ).join("");
+  } else {
+    missCard.classList.add("hidden");
+  }
+  show("result");
+}
+
+/* ================= 一覧 ================= */
+function renderRef() {
+  const card = (l) =>
+    '<div class="ref-card">' +
+      '<div class="rl thai">' + l.ch + '</div>' +
+      '<div class="rn">' + l.name + '</div>' +
+      '<div class="rs">' + l.tr + '<br>音：' + l.sound +
+      '<br>由来語：' + wordHTML(l) + '<br>' + l.wr + '「' + l.wm + '」</div>' +
+    '</div>';
+  $("ref-main").innerHTML = LETTERS.filter(l => !l.final).map(card).join("");
+  $("ref-finals").innerHTML = LETTERS.filter(l => l.final).map(card).join("");
+}
+
+/* ================= 成績 ================= */
+function renderStats() {
+  const stats = loadStats();
+  let totalSeen = 0, totalCorrect = 0;
+  $("stat-grid").innerHTML = LETTERS.map(l => {
+    const s = stats[l.ch];
+    let cls = "lv-none", pct = "—";
+    if (s && s.s > 0) {
+      totalSeen += s.s; totalCorrect += s.c;
+      const r = s.c / s.s;
+      pct = Math.round(r * 100) + "%";
+      cls = r >= .85 ? "lv-high" : r >= .6 ? "lv-mid" : "lv-low";
+    }
+    return '<div class="stat-cell ' + cls + '">' +
+      '<div class="sl thai">' + l.ch + '</div>' +
+      '<div class="sp">' + pct + '</div></div>';
+  }).join("");
+
+  $("stat-summary").innerHTML =
+    '<h2>これまでの合計</h2>' +
+    '<div style="font-size:15px;line-height:1.8">' +
+    '出題数：' + totalSeen + ' 問<br>' +
+    '正解数：' + totalCorrect + ' 問' +
+    (totalSeen ? '（正答率 ' + Math.round(totalCorrect / totalSeen * 100) + '%）' : '') +
+    '</div>';
+
+  $("storage-note").textContent = storageOK
+    ? "成績はこの端末（ブラウザ）内にのみ保存されます。"
+    : "※この開き方では成績を保存できません（アプリを閉じるとリセットされます）。";
+}
+
+$("btn-reset").addEventListener("click", () => {
+  if (confirm("成績をすべてリセットしますか？")) {
+    saveStats({});
+    memoryStats = {};
+    renderStats();
+  }
+});
+
+/* ================= 初期化 ================= */
+renderRef();
+show("setup");
+
+/* オフライン動作用（GitHub Pages等のhttpsで開いたときだけ有効） */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
